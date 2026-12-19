@@ -4,6 +4,7 @@
 渲染改为直接产出 HTML、卡片内角色可点击、裁掉本地用不到的命令。
 """
 
+import asyncio
 import importlib
 from typing import Dict, List, Set, Tuple
 
@@ -236,7 +237,43 @@ def _patch_stamina(module) -> None:
     module.Image = _ImageProxy()
 
 
-# 签到侧与查询侧同名的配置, 统一读查询侧的值
+_login_tasks = set()
+
+
+def _login_entry(entry):
+    async def run(bot, ev):
+        sent = asyncio.Event()
+        send = bot.send
+
+        async def first_reply(*args, **kwargs):
+            await send(*args, **kwargs)
+            bot.send = send
+            sent.set()
+
+        async def poll():
+            try:
+                await entry(bot, ev)
+            except Exception as e:
+                logger.exception(e)
+                await bot.send("登录失败，请稍后再试")
+            finally:
+                sent.set()
+
+        bot.send = first_reply
+        task = asyncio.create_task(poll())
+        _login_tasks.add(task)
+        task.add_done_callback(_login_tasks.discard)
+        await sent.wait()
+
+    return run
+
+
+def _patch_login(module) -> None:
+    for name in ("page_login", "email_login_entry", "cloud_login_entry", "add_token_web"):
+        setattr(module, name, _login_entry(getattr(module, name)))
+
+
+# 签到侧与查询侧同名的配置, 统一读库洛配置
 RS_SHARED_KEYS = {"LocalProxyUrl", "KuroUrlProxyUrl", "NeedProxyFunc", "HideUid"}
 
 
@@ -250,10 +287,10 @@ def _patch_rs_shared(module) -> None:
             return item
         from rover.utils.plugins_config.gs_config import all_config_list
 
-        waves = all_config_list.get("XutheringWavesUID")
-        if waves is None:
+        kuro = all_config_list.get("core_kuro")
+        if kuro is None:
             return item
-        shared = waves.get_config(key)
+        shared = kuro.get_config(key)
         if shared is not None:
             item.data = shared.data
         return item
@@ -319,6 +356,9 @@ def _patch_help_period(module) -> None:
 
 
 _PATCHES = {
+    "core_kuro": {
+        "api": _patch_login,
+    },
     "XutheringWavesUID": {
         "utils.render_utils": _patch_render,
         "utils.resource.download_all_resource": _patch_skip_ai,

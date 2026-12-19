@@ -14,7 +14,7 @@ from rover.logger import logger
 PLUGINS_DIR = Path(__file__).resolve().parents[1] / "plugins"
 
 # 目录名 → 内层包名(上游插件都是同名双层目录)
-PLUGIN_PACKAGES = ["XutheringWavesUID", "RoverSign", "ScoreEcho"]
+PLUGIN_PACKAGES = ["core_kuro", "XutheringWavesUID", "RoverSign", "ScoreEcho"]
 
 # 面向原框架自带模型的模块, dsh 有自己的模型, 不加载
 SKIP_MODULES = {"wutheringwaves_ai_rag"}
@@ -33,6 +33,8 @@ CONFIG_FORCED = {
 CONFIG_SEED = {
     "XutheringWavesUID": {
         "RankActiveFilterGroup": False,
+    },
+    "core_kuro": {
         "ActiveUserDays": 0,
     },
     "RoverSign": {
@@ -81,6 +83,8 @@ def load_plugins() -> None:
             logger.exception(e)
             continue
 
+        if name == "core_kuro":
+            compat.bind_kuro(package)
         hooks.patch_modules(name, package_name)
 
         loaded = 0

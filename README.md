@@ -41,7 +41,7 @@
 
 ## 安装
 
-已验证 DSH `0.1.0-rc.7`、`0.2.0-rc.2` 与 `0.2.1-rc.2`，需要 Node.js 22.19+ 或 24.2+（DSH 0.2.1 在 24.0/24.1 上会静默退出）。DSH 0.2 支持斜杠命令携带图片和单个文件；旧版可继续执行无附件命令。
+已验证 DSH `0.1.0-rc.7`、`0.2.0-rc.2`、`0.2.1-rc.2` 与 `0.3.0-rc.4`。0.3.0-rc.4 使用 Node.js 24.22.3，旧版需要 Node.js 22.19+ 或 24.2+（DSH 0.2.1 在 24.0/24.1 上会静默退出）。DSH 0.2 支持斜杠命令携带图片和单个文件；旧版可继续执行无附件命令。
 
 Linux / macOS：
 
@@ -61,7 +61,7 @@ dsh plugin --profile web add file:.
 dsh web
 ```
 
-第一次启动时插件会自己把环境装好（一般来说）：建虚拟环境、装依赖、拉取三个上游插件、生成数据目录，
+第一次启动时插件会自己把环境装好（一般来说）：建虚拟环境、装依赖、拉取四个上游插件、生成数据目录，
 几分钟后服务就绪，不需要手动跑任何脚本。之后在对话里绑定账号即可用：
 `ww登录` 保存登录态，与库街区登录冲突，同时登录办法需自行查找，`ww绑定<特征码>` 需要自行提供有效库街区token才可使用，原理为：街区点击他人主页查看信息，故至少需要一个登录态。
 
@@ -143,14 +143,16 @@ token 的申请方式与使用条件与本体一致，请阅读：
 
 ## 更新
 
-`service/plugins/` 是三个上游仓库的原样克隆，本地差异全部写在运行时里，所以上游更新不会冲突。
+`service/plugins/` 是四个上游仓库的原样克隆，本地差异全部写在运行时里，所以上游更新不会冲突。
 在对话里发 `ww更新插件`，完成后 `ww重启服务`；或者：
 
 ```sh
 cd service && .venv/bin/python tools/update_plugins.py
 ```
 
-默认从 GitHub 拉；连不上时自动改用 `cnb.cool/gscore-mirror`，反过来镜像不通也会切回 GitHub（已有仓库会把 origin 一并改掉）。
+首次升级请先运行上述脚本补齐 [core_kuro](https://github.com/Loping151/core_kuro)，再重启 dsh。
+
+core_kuro 从 GitHub 拉取。其余插件默认从 GitHub 拉；连不上时自动改用 `cnb.cool/gscore-mirror`，反过来镜像不通也会切回 GitHub（已有仓库会把 origin 一并改掉）。
 只有网络类错误才切源，仓库不存在、认证失败、无法快进这些会照原样报出来。
 
 上游若用到了本运行时还没提供的接口，不会静默失败：更新命令会把缺失的模块和适配步骤
@@ -161,7 +163,9 @@ cd service && .venv/bin/python tools/update_plugins.py
 | 文件 | 内容 |
 |---|---|
 | `service/data/config.json` | 服务自身：监听地址、命令前缀、日志、命令超时、缓存上限 |
-| `service/data/XutheringWavesUID/config.json` | 查询与计算：token、代理、渲染、面板刷新 |
+| `service/data/XutheringWavesUID/config.json` | 查询与计算、WavesToken、渲染、面板刷新 |
+| `service/data/core_kuro/config.json` | 库洛账号、代理、隐藏 UID |
+| `service/data/core_kuro/show_config.json` | 登录页面，模板在同目录的 `show/` |
 | `service/data/RoverSign/config.json` | 签到 |
 | `service/data/ScoreEcho/config.json` | 识图评分 |
 

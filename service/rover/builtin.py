@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 from typing import List, Tuple
 
+from rover.app_life import PLUGIN_PACKAGES
 from rover.bot import Bot
 from rover.logger import logger
 from rover.models import Event
@@ -98,7 +99,7 @@ async def update_plugins(bot: Bot, ev: Event):
     from rover import compat
 
     results = []
-    for name in ("XutheringWavesUID", "RoverSign", "ScoreEcho"):
+    for name in PLUGIN_PACKAGES:
         try:
             results.append(await _update_one(name))
         except Exception as e:
@@ -136,7 +137,7 @@ async def service_state(bot: Bot, ev: Event):
     from rover.sv import SL
 
     lines = [f"Python {sys.version.split()[0]}"]
-    for name in ("XutheringWavesUID", "RoverSign", "ScoreEcho"):
+    for name in PLUGIN_PACKAGES:
         repo = PLUGINS_DIR / name
         if (repo / ".git").is_dir():
             _, head = await _run(["git", "log", "-1", "--format=%h %cd", "--date=short"], repo)

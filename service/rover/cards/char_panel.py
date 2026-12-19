@@ -4,6 +4,7 @@
 任何一步出错都回落原函数, 命令不会因此失败。
 """
 
+import asyncio
 import base64
 import copy
 import importlib
@@ -150,18 +151,14 @@ async def _background(m) -> str:
     """卡片底图: 沿用 bg3 与自定义背景开关, 模糊参数也跟着配置走。"""
     from PIL import Image
 
-    path = None
-    if m.ShowConfig.get_config("CardBg").data:
-        custom = Path(m.ShowConfig.get_config("CardBgPath").data)
-        if custom.is_file():
-            path = custom
+    config = _mod(m, "utils.image").ShowConfig
+    path = config.get_config("CardBgPath").data if config.get_config("CardBg").data else None
     key = f"bg:{path or 'bg3'}"
     if key in _URI_CACHE:
         return _URI_CACHE[key]
-    img = Image.open(path).convert("RGBA") if path else m.get_waves_bg(bg="bg3", crop=False)
+    img = await asyncio.to_thread(m.get_custom_waves_bg, bg="bg3", crop=False)
     scale = 1200 / img.width
     img = img.resize((1200, max(1, int(img.height * scale))), Image.LANCZOS)
-    img = await m.get_custom_gaussian_blur(img)
     return _encode(img.convert("RGB"), key, quality=72)
 
 
@@ -212,7 +209,7 @@ async def _pile_ctx(m, icons: Icons, role_detail, locale, uid, char_name) -> dic
         except Exception as e:
             logger.debug(f"[面板] 面板图绑定不可用, 用默认图: {e}")
     try:
-        is_custom, role_pile, role_pile_path = await m.get_role_pile_with_path(role_detail.role.roleId, True)
+        is_custom, role_pile, role_pile_path = await asyncio.to_thread(m.get_role_pile_with_path, role_detail.role.roleId, True)
     finally:
         if pin_token is not None:
             m._force_pile_path.reset(pin_token)
@@ -1313,12 +1310,14 @@ def _patch(m) -> None:
     async def draw_char_detail_img(
         ev, uid, char, user_id, waves_id=None, need_convert_img=True, is_force_avatar=False,
         change_list_regex=None, is_limit_query=False, show_score=True, fallback_to_generic=False,
-        role_detail_override=None,
+        role_detail_override=None, preview_layers=None, prev_detail=None,
     ):
         args = (ev, uid, char, user_id, waves_id, need_convert_img, is_force_avatar, change_list_regex,
-                is_limit_query, show_score, fallback_to_generic, role_detail_override)
+                is_limit_query, show_score, fallback_to_generic, role_detail_override, preview_layers, prev_detail)
         # 拼图/预览等路径要的是 PIL 画布, 交回原实现
-        if not need_convert_img or fallback_to_generic or role_detail_override is not None:
+        if not need_convert_img or fallback_to_generic or any(
+            value is not None for value in (role_detail_override, preview_layers, prev_detail)
+        ):
             return await original_detail(*args)
         try:
             return await _render_detail(

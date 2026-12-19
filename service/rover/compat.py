@@ -185,6 +185,11 @@ def install(plugins_path: List[str]) -> None:
     logger.debug(f"[兼容层] 已映射 {len(MODULE_MAP)} 个模块")
 
 
+def bind_kuro(package: ModuleType) -> None:
+    sys.modules["core_kuro"] = package
+    sys.modules["core_kuro.api"] = package.api
+
+
 def missing_imports(source_root) -> List[str]:
     """扫描插件源码里本运行时尚未提供的框架模块, 供上游更新后自检。"""
     import ast
@@ -209,6 +214,8 @@ def missing_imports(source_root) -> List[str]:
             for name in names:
                 if name == UPSTREAM or name.startswith(f"{UPSTREAM}."):
                     if name.startswith(UPSTREAM_PLUGINS):
+                        continue
+                    if py.name == "_bootstrap.py" and name == "gsuid_core.utils.plugins_update.git_mirror":
                         continue
                     if name not in known:
                         missing.add(name)

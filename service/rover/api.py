@@ -387,13 +387,16 @@ HIDDEN_GROUPS = {"数据库配置"}
 
 # 各插件里在本地场景无效/已被运行时接管的键, 不进设置页
 PLUGIN_HIDDEN = {
+    "core_kuro": {
+        "WavesTencentWord", "WavesQRLogin", "WavesLoginForward", "WavesLoginUrlSelf",
+        "ActiveUserDays", "CaptchaProvider", "CaptchaAppKey",
+    },
     "XutheringWavesUID": {
         # 群排行已裁, 这些只被死路径读
         "WavesRankUseTokenGroup", "WavesRankNoLimitGroup", "RankUseToken",
         "GachaRankMin", "QQPicCache", "RankActiveFilterGroup",
         # 聊天平台语义, 浏览器里无意义
-        "WavesTencentWord", "WavesQRLogin", "WavesLoginForward", "AtCheck",
-        "WavesOnlySelfCk", "MaxBindNum", "WavesLoginUrlSelf",
+        "AtCheck", "WavesOnlySelfCk", "MaxBindNum",
         # 单用户无需请求限速
         "RefreshInterval", "RefreshSingleCharInterval",
         "RefreshIntervalNotify", "RefreshSingleCharIntervalNotify",
@@ -401,24 +404,26 @@ PLUGIN_HIDDEN = {
         # 被运行时接管或强制
         "UseHtmlRender", "RemoteRenderEnable", "RemoteRenderUrl", "FontCssUrl",
         "HelpExtraModules",
-        "ActiveUserDays", "AnnActiveGroupDays", "WavesAnnOpen",
+        "AnnActiveGroupDays", "WavesAnnOpen",
         # 公告订阅已裁, 这两项只被公告推送读
         "WavesAnnBBSSub", "AnnMinuteCheck",
         # 上传审核已裁 / 上游注明暂无用
         "WavesUploadAudit", "WavesUploadAuditKeepLocal",
-        "CaptchaProvider", "CaptchaAppKey", "WavesPanelEditGuestView",
+        "WavesPanelEditGuestView",
     },
-    "鸣潮展示配置": {
+    "库洛登录页面": {
         # 与同名上传项重复: 页面模板一律走上传, 不再手填路径
         "LoginIndexHtmlPath", "LoginIndexEmailHtmlPath", "LoginIndexCloudHtmlPath",
         "LoginIndexTokenHtmlPath", "Login404HtmlPath",
+    },
+    "鸣潮展示配置": {
         # 帮助已改为自绘 HTML, 列数不再生效
         "HelpColumn",
     },
     "RoverSign": {
         # 活跃筛选在本地无意义, 启动时固定关闭
         "ActiveUserDays", "SignActiveUserOnly", "SigninMasterSkipInactive",
-        # 与查询侧同名重复, 由运行时统一读查询侧的值
+        # 统一读库洛配置
         "KuroUrlProxyUrl", "LocalProxyUrl", "NeedProxyFunc", "HideUid",
         # 推送报告在本地无收发对象
         "PrivateSignReport", "GroupSignReport", "GroupSignReportPic",
@@ -601,7 +606,7 @@ async def get_config() -> Dict[str, Any]:
         if name == CORE_GROUP or name in HIDDEN_GROUPS:
             continue
         hidden = PLUGIN_HIDDEN.get(name, set())
-        items = [_plugin_item(k, v) for k, v in inst.config.items() if k not in hidden]
+        items = [_plugin_item(k, inst.config[k]) for k in inst.config_default if k not in hidden]
         groups.append({"name": name, "items": items})
     return {"groups": groups}
 

@@ -17,6 +17,10 @@ from typing import Optional
 PLUGINS_DIR = Path(__file__).resolve().parents[1] / "plugins"
 
 REPOS = {
+    "core_kuro": {
+        "github": "https://github.com/Loping151/core_kuro.git",
+        "cnb": "",
+    },
     "XutheringWavesUID": {
         "github": "https://github.com/Loping151/XutheringWavesUID.git",
         "cnb": "https://cnb.cool/gscore-mirror/XutheringWavesUID.git",
@@ -98,7 +102,7 @@ def clone_with_fallback(name: str, dest: Path, github: str, cnb: str) -> str:
     source = "github"
     if result.returncode:
         _rm_incomplete(dest)
-        if not is_unreachable(result):
+        if not cnb or not is_unreachable(result):
             return f"{name}: 克隆失败 {result.stderr.strip()[:160]}"
         print(f"{name}: GitHub 不可达, 改用 cnb {cnb}")
         result = run(["git", "clone", "--depth", "1", cnb, str(dest)], timeout=CLONE_TIMEOUT)
@@ -124,7 +128,7 @@ def pull_with_fallback(name: str, dest: Path, github: str, cnb: str) -> Optional
     result = run(["git", "pull", "--ff-only"], cwd=dest, timeout=PULL_TIMEOUT)
     if result.returncode == 0:
         return None
-    if not is_unreachable(result):
+    if not cnb or not is_unreachable(result):
         return f"{name}: 拉取失败 {result.stderr.strip()[:160]}"
     origin = run(["git", "remote", "get-url", "origin"], cwd=dest).stdout.strip()
     other, label = _other_remote(origin, github, cnb)
@@ -192,6 +196,8 @@ def main() -> None:
     if not args.check_only:
         for name, urls in REPOS.items():
             print(sync_one(name, urls))
+            if name == "core_kuro" and not (PLUGINS_DIR / name / name / "api.py").is_file():
+                sys.exit("缺少 core_kuro, 请检查网络后重试")
 
     code = check_compat()
     if not args.check_only:

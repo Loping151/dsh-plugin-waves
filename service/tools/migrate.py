@@ -20,7 +20,7 @@ TYPE_MAP = {
 }
 TYPE_MAP["GsDivider"] = "Divider"
 
-PLUGINS = ["XutheringWavesUID", "RoverSign", "ScoreEcho"]
+PLUGINS = ["core_kuro", "XutheringWavesUID", "RoverSign", "ScoreEcho"]
 
 SYMLINK_DIRS = ["guide_new", "custom_role_pile", "custom_mr_bg", "custom_orb", "custom_mr_role_pile"]
 COPY_DIRS = ["alias", "show", "resource"]
@@ -44,6 +44,9 @@ def _rewrite_paths(item: dict, src_root: Path, dst_root: Path) -> int:
             continue
         if value.startswith(prefix):
             item[field] = str(dst_root) + value[len(prefix) :]
+        elif "/core_kuro/" in value.replace("\\", "/"):
+            tail = value.replace("\\", "/").split("/core_kuro/", 1)[1]
+            item[field] = str(dst_root / "core_kuro" / tail)
         elif "/XutheringWavesUID/" in value.replace("\\", "/"):
             # 来源部署的目录结构不同时, 按插件目录之后的相对部分归位
             tail = value.replace("\\", "/").split("/XutheringWavesUID/", 1)[1]
@@ -315,6 +318,15 @@ def main() -> None:
             args.force,
             (src.resolve(), DST_DATA.resolve()),
         )
+
+    for plugin in ("core_kuro", "XutheringWavesUID"):
+        convert_config(
+            src / plugin / "show_config.json",
+            DST_DATA / plugin / "show_config.json",
+            args.force,
+            (src.resolve(), DST_DATA.resolve()),
+        )
+    link_or_copy(src / "core_kuro/show", DST_DATA / "core_kuro/show", "copy", args.force)
 
     masters = args.masters or json.loads(
         (DST_DATA / "config.json").read_text("utf-8")
