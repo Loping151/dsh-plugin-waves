@@ -154,7 +154,7 @@ def _background(module, quality: int = 72) -> str:
 # ---------------------------------------------------------------- 角色总排行
 
 
-async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_uids):
+async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_uids, rank_cond):
     self_uid = ""
     is_self_ck = False
     try:
@@ -165,7 +165,7 @@ async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_
 
     char_id = module.char_name_to_char_id(char)
     if not char_id:
-        return "未找到指定角色, 请检查输入是否正确！"
+        return "未找到指定角色，请检查输入是否正确！"
     char_name = module.alias_to_char_name(char)
     char_model = module.get_char_model(char_id)
     if not char_model:
@@ -188,12 +188,13 @@ async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_
                 rank_type=rank_type_num,
                 modal=modal,
                 waves_ids=[str(u) for u in group_uids if u],
+                **rank_cond.params(),
             )
         )
         if not resp:
             return "获取群排行失败"
         if not resp.data or not resp.data.details:
-            return "暂无排行数据"
+            return f"暂无{rank_cond.label}的排行数据" if rank_cond.active else "暂无排行数据"
         details = [d for d in resp.data.details if d.overall_score > 0]
         if not details:
             return "[鸣潮] 群内暂无该角色综合评分数据\n需【登录】并【刷新单角色面板】上传后才会上榜"
@@ -217,6 +218,7 @@ async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_
                 dynamic=True, waves_id=self_uid, char_id=char_id, rank_type=rank_type, pages=pages
             ),
             modal=modal,
+            **rank_cond.params(),
         )
         rank_info = await module.get_rank(item)
         if not rank_info:
@@ -224,7 +226,7 @@ async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_
         if rank_info.message and not rank_info.data:
             return rank_info.message
         if not rank_info.data or not rank_info.data.details:
-            return "暂无排行数据"
+            return f"暂无{rank_cond.label}的排行数据" if rank_cond.active else "暂无排行数据"
         details = rank_info.data.details
 
     assets = _Assets()
@@ -347,6 +349,7 @@ async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_
         "line2": "2. 登录用户&刷新单角色面板" if rank_type == "综合评分" else "2. 登录用户&刷新面板",
         "modal": "",
         "modal_current": "",
+        "filter_current": f"当前筛选: {rank_cond.label}" if rank_cond.active else "",
         "notes": notes,
     }
     if modal_options:
@@ -467,7 +470,7 @@ def _phantom_props(module, detail, calc_map, geo) -> List[dict]:
 async def _build_phantom_rank(module, bot, ev, char, pages):
     char_id = module.char_name_to_char_id(char)
     if not char_id:
-        return "未找到指定角色, 请检查输入是否正确！"
+        return "未找到指定角色，请检查输入是否正确！"
     char = module.char_id_to_char_name(char_id) or char
     self_uid = await module.WavesBind.get_uid_by_game(ev.user_id, ev.bot_id) or ""
 
@@ -627,15 +630,16 @@ def _bind(module, name: str, func) -> None:
 def patch_all_rank(module) -> None:
     original = module.draw_all_rank_card
 
-    async def draw_all_rank_card(bot, ev, char, rank_type, pages, modal="", group_uids=None):
+    async def draw_all_rank_card(bot, ev, char, rank_type, pages, modal="", group_uids=None, cond=None):
+        cond = cond or module.RankCond()
         try:
-            context = await _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_uids)
+            context = await _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_uids, cond)
             if isinstance(context, str):
                 return context
             return _render("rank_all_total.html", context)
         except Exception as e:
             logger.exception(f"[鸣潮·排行卡] 角色总排行渲染失败, 回退原图: {e}")
-            return await original(bot, ev, char, rank_type, pages, modal, group_uids)
+            return await original(bot, ev, char, rank_type, pages, modal, group_uids, cond)
 
     _bind(module, "draw_all_rank_card", draw_all_rank_card)
 

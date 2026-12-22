@@ -36,6 +36,7 @@ MODULE_MAP: Dict[str, str] = {
     "message_models": "rover.message_models",
     "web_app": "rover.web_app",
     "app_life": "rover.app_life",
+    "startup_info": "rover.startup_info",
     "utils": "rover.utils",
     "utils.database": "rover.utils.database",
     "utils.database.base_models": "rover.utils.database.base_models",

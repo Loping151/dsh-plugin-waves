@@ -140,6 +140,7 @@ body { margin: 0; background: #0f1115; }
         <div class="accent"></div>
         <div class="t label">上榜条件</div>
         <div class="t line" style="top: 50px">{{ cond.line1 }}</div>
+        {% if cond.filter_current %}<div class="t right" style="top: 50px">{{ cond.filter_current }}</div>{% endif %}
         <div class="t line" style="top: 85px">{{ cond.line2 }}</div>
         {% if cond.modal %}<div class="t line" style="top: 120px">{{ cond.modal }}</div>{% endif %}
         {% if cond.modal_current %}<div class="t right" style="top: 120px">{{ cond.modal_current }}</div>{% endif %}

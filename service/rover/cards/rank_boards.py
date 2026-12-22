@@ -449,7 +449,7 @@ def _matrix_score_style(module, color) -> str:
     return "" if color == module.CRYSTAL_SENTINEL else _css(color)
 
 
-async def _build_matrix_rank(module, bot, ev, single_team, page, char_ids):
+async def _build_matrix_rank(module, bot, ev, single_team, page, char_ids, char_chains):
     waves_id = await module.WavesBind.get_uid_by_game(ev.user_id, ev.bot_id) or ""
     item = module.MatrixRankItem(
         page=page,
@@ -458,6 +458,7 @@ async def _build_matrix_rank(module, bot, ev, single_team, page, char_ids):
         version=module.get_version(dynamic=True, waves_id=waves_id, pages=page),
         single_team=single_team,
         char_ids=char_ids or [],
+        char_chains=char_chains or [],
     )
     rank_info = await module.get_rank(item)
     if not rank_info:
@@ -509,6 +510,7 @@ async def _build_matrix_rank(module, bot, ev, single_team, page, char_ids):
         )
     )
 
+    chain_color = _plugin(module, "utils.image").CHAIN_COLOR
     assets = _Assets()
     rows: List[dict] = []
     for rank, avatar, shown in zip(rank_list, avatars, shown_teams):
@@ -535,7 +537,7 @@ async def _build_matrix_rank(module, bot, ev, single_team, page, char_ids):
                         "x": base_x + role_index * char_spacing,
                         "cls": assets.add(("char", display_id, char_size), icon.resize((char_size, char_size)), 88),
                         "chain": char.chain,
-                        "chain_color": _css(module.CHAIN_COLOR[char.chain], 0.9) if char.chain != -1 else "",
+                        "chain_color": _css(chain_color[char.chain], 0.9) if char.chain != -1 else "",
                         "round": False,
                         "cmd": _char_command(module, display_id) if is_self else "",
                     }
@@ -609,7 +611,7 @@ async def _build_matrix_rank(module, bot, ev, single_team, page, char_ids):
             period = f"第{module.get_matrix_period_number(rank_dt)}期"
     subs = [period, _now()]
     if period:
-        subs.append(module._matrix_team_label(char_ids))
+        subs.append(module._matrix_team_label(char_ids, char_chains))
 
     context = _base_context(
         module, width, module._get_matrix_rank_bar(width), module.get_waves_bg(bg="bg9", crop=False)
@@ -692,15 +694,15 @@ def patch_slash_rank(module) -> None:
 def patch_matrix_rank(module) -> None:
     original = module.draw_all_matrix_rank_card
 
-    async def draw_all_matrix_rank_card(bot, ev, single_team=False, page=1, char_ids=None):
+    async def draw_all_matrix_rank_card(bot, ev, single_team=False, page=1, char_ids=None, char_chains=None):
         try:
-            context = await _build_matrix_rank(module, bot, ev, single_team, page, char_ids)
+            context = await _build_matrix_rank(module, bot, ev, single_team, page, char_ids, char_chains)
             if isinstance(context, str):
                 return context
             return _render("rank_matrix_total.html", context)
         except Exception as e:
             logger.exception(f"[鸣潮·榜单卡] 矩阵总排行渲染失败, 回退原图: {e}")
-            return await original(bot, ev, single_team, page, char_ids)
+            return await original(bot, ev, single_team, page, char_ids, char_chains)
 
     _bind(module, "draw_all_matrix_rank_card", draw_all_matrix_rank_card)
 
