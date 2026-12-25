@@ -156,10 +156,8 @@ def _background(module, quality: int = 72) -> str:
 
 async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_uids, rank_cond):
     self_uid = ""
-    is_self_ck = False
     try:
-        self_uid = await module.WavesBind.get_uid_by_game(ev.user_id, ev.bot_id)
-        is_self_ck, _ = await module.waves_api.get_ck_result(self_uid, ev.user_id, ev.bot_id)
+        self_uid = await module.WavesBind.get_uid_by_game(ev.user_id, ev.bot_id) or ""
     except Exception:
         pass
 
@@ -307,7 +305,7 @@ async def _build_all_rank(module, bot, ev, char, rank_type, pages, modal, group_
                 "level": f"Lv.{rank.level}",
                 "attribute": attribute_icon,
                 "uid": f"特征码: {uid_text}",
-                "uid_color": _css(module.RED) if is_self_ck and self_uid == rank.waves_id else "white",
+                "uid_color": _css(module.RED) if self_uid and self_uid == rank.waves_id else "white",
                 # 点行按对方 uid 查这个角色的面板(对方未公开则由命令自己回提示)
                 "cmd": f"{_shared.prefix()}{rank.waves_id}{char_name}面板" if rank.waves_id else "",
                 "name": str(rank.kuro_name),
